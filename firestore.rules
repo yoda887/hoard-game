@@ -1,0 +1,161 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasOnlyAllowedFields(allowed) {
+      return request.resource.data.keys().hasOnly(allowed);
+    }
+
+    function isValidIntRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isValidUserProgress(userId) {
+      let data = request.resource.data;
+      return hasOnlyAllowedFields([
+          'userId',
+          'unlockedLevel',
+          'woolCoins',
+          'goldenHornCount',
+          'swiftGallopCount',
+          'firstVictoryDone',
+          'levelStars',
+          'weeklyStreak',
+          'lastDailyQuestDate',
+          'completedDaysMask',
+          'sevenDayStep',
+          'lastSevenDayClaimDate',
+          'duplicateStars',
+          'wildStickers',
+          'prestigeLevel',
+          'ownedStickerIds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && isValidIntRange(data.unlockedLevel, 0, 9)
+        && isValidIntRange(data.woolCoins, 0, 1000000)
+        && isValidIntRange(data.goldenHornCount, 0, 999)
+        && isValidIntRange(data.swiftGallopCount, 0, 999)
+        && data.firstVictoryDone is bool
+        && data.levelStars is list
+        && data.levelStars.size() >= 4
+        && data.levelStars.size() <= 10
+        && isValidIntRange(data.weeklyStreak, 0, 365)
+        && data.lastDailyQuestDate is string
+        && data.lastDailyQuestDate.size() <= 16
+        && isValidIntRange(data.completedDaysMask, 0, 127)
+        && (!('sevenDayStep' in data) || isValidIntRange(data.sevenDayStep, 0, 6))
+        && (!('lastSevenDayClaimDate' in data) || (data.lastSevenDayClaimDate is string && data.lastSevenDayClaimDate.size() <= 16))
+        && (!('duplicateStars' in data) || isValidIntRange(data.duplicateStars, 0, 100000))
+        && (!('wildStickers' in data) || isValidIntRange(data.wildStickers, 0, 99))
+        && (!('prestigeLevel' in data) || isValidIntRange(data.prestigeLevel, 0, 20))
+        && (!('ownedStickerIds' in data) || (data.ownedStickerIds is list && data.ownedStickerIds.size() <= 36))
+        && data.createdAt is timestamp
+        && data.createdAt <= request.time
+        && data.updatedAt is timestamp
+        && data.updatedAt <= request.time;
+    }
+
+    function isValidSessionTelemetry(userId) {
+      let data = request.resource.data;
+      return hasOnlyAllowedFields([
+          'userId',
+          'sessionNumber',
+          'levelIndex',
+          'timeToFirstInputMs',
+          'timeToFirstSheepMs',
+          'timeToFirstRewardMs',
+          'durationMs',
+          'idleStalls',
+          'outcome',
+          'createdAt'
+        ])
+        && data.userId == userId
+        && isValidIntRange(data.sessionNumber, 1, 1000)
+        && isValidIntRange(data.levelIndex, 0, 9)
+        && isValidIntRange(data.timeToFirstInputMs, -1, 3600000)
+        && isValidIntRange(data.timeToFirstSheepMs, -1, 3600000)
+        && isValidIntRange(data.timeToFirstRewardMs, -1, 3600000)
+        && isValidIntRange(data.durationMs, 0, 3600000)
+        && isValidIntRange(data.idleStalls, 0, 500)
+        && data.outcome is string
+        && data.outcome in ['victory', 'defeat', 'paused', 'abandoned']
+        && data.createdAt is timestamp
+        && data.createdAt <= request.time;
+    }
+
+    function isValidValleyLeagueEntry() {
+      let data = request.resource.data;
+      return hasOnlyAllowedFields([
+          'userId',
+          'weekId',
+          'displayName',
+          'score',
+          'sheepContributed',
+          'prestigeLevel',
+          'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && data.weekId is string
+        && data.weekId.size() >= 4
+        && data.weekId.size() <= 12
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 24
+        && isValidIntRange(data.score, 0, 1000000)
+        && isValidIntRange(data.sheepContributed, 0, 100000)
+        && isValidIntRange(data.prestigeLevel, 0, 20)
+        && data.updatedAt is timestamp
+        && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidUserProgress(userId);
+      allow update: if isOwner(userId)
+        && isValidUserProgress(userId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner(userId);
+
+      match /sessions/{sessionId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidSessionTelemetry(userId);
+        allow update: if isOwner(userId)
+          && isValidSessionTelemetry(userId)
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    match /liveops_config/{docId} {
+      allow get: if isAuthenticated();
+      allow list, write: if false;
+    }
+
+    match /valley_league/{entryId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidValleyLeagueEntry();
+      allow update: if isAuthenticated()
+        && resource.data.userId == request.auth.uid
+        && isValidValleyLeagueEntry();
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

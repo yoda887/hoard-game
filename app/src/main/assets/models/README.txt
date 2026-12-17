@@ -1,0 +1,11 @@
+Поместите сюда 3D-модели в формате .glb:
+- shepherd.glb
+- dog.glb
+- sheep.glb
+- wolf.glb
+- gate.glb
+- fence.glb
+- pine.glb
+- rock.glb
+- grass.glb
+- horn.glb

@@ -1,0 +1,127 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Player progression, booster inventory, and weekly event rhythm synced after first victory.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the player." },
+        "unlockedLevel": { "type": "integer", "description": "Highest unlocked level index (0..9)." },
+        "woolCoins": { "type": "integer", "description": "Accumulated wool coins earned from levels and combos." },
+        "goldenHornCount": { "type": "integer", "description": "Owned Golden Horn boosters." },
+        "swiftGallopCount": { "type": "integer", "description": "Owned Swift Gallop boosters." },
+        "firstVictoryDone": { "type": "boolean", "description": "Whether the player completed Level 1 at least once." },
+        "levelStars": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "description": "Best star counts for each of the 10 Sawtooth campaign levels."
+        },
+        "weeklyStreak": { "type": "integer", "description": "Current non-punishing weekly active days count." },
+        "lastDailyQuestDate": { "type": "string", "description": "ISO date string (YYYY-MM-DD) of last completed daily quest." },
+        "completedDaysMask": { "type": "integer", "description": "7-bit mask of completed Mon-Sun days in the current week." },
+        "sevenDayStep": { "type": "integer", "description": "0..6 next day in progressive 7-day reward chain." },
+        "lastSevenDayClaimDate": { "type": "string", "description": "ISO date of last 7-day calendar reward claim." },
+        "duplicateStars": { "type": "integer", "description": "Stars earned from duplicate cards for opening vaults." },
+        "wildStickers": { "type": "integer", "description": "Owned Wild Stickers that fill any missing album slot." },
+        "prestigeLevel": { "type": "integer", "description": "Current Sticker Album Prestige tier." },
+        "ownedStickerIds": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "description": "Unique owned sticker card IDs."
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "unlockedLevel",
+        "woolCoins",
+        "goldenHornCount",
+        "swiftGallopCount",
+        "firstVictoryDone",
+        "levelStars",
+        "weeklyStreak",
+        "lastDailyQuestDate",
+        "completedDaysMask",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SessionTelemetry": {
+      "title": "SessionTelemetry",
+      "description": "First-3-sessions retention telemetry capturing time-to-first-reward and control friction.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sessionNumber": { "type": "integer" },
+        "levelIndex": { "type": "integer" },
+        "timeToFirstInputMs": { "type": "integer" },
+        "timeToFirstSheepMs": { "type": "integer" },
+        "timeToFirstRewardMs": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "idleStalls": { "type": "integer" },
+        "outcome": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "sessionNumber",
+        "levelIndex",
+        "timeToFirstInputMs",
+        "timeToFirstSheepMs",
+        "timeToFirstRewardMs",
+        "durationMs",
+        "idleStalls",
+        "outcome",
+        "createdAt"
+      ]
+    },
+    "LiveOpsConfig": {
+      "title": "LiveOpsConfig",
+      "description": "Read-only remote LiveOps schedule and event tuning document.",
+      "type": "object",
+      "properties": {
+        "configVersion": { "type": "integer" },
+        "activeEventId": { "type": "string" },
+        "activeEventTitle": { "type": "string" },
+        "activeEventSubtitle": { "type": "string" },
+        "goldenBlitzEnabled": { "type": "boolean" },
+        "goldenBlitzCardIds": { "type": "array", "items": { "type": "integer" } },
+        "eventPointsMultiplier": { "type": "number" }
+      }
+    },
+    "ValleyLeagueEntry": {
+      "title": "ValleyLeagueEntry",
+      "description": "Weekly Valley Brotherhood league score and cooperative chest contribution.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "weekId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "score": { "type": "integer" },
+        "sheepContributed": { "type": "integer" },
+        "prestigeLevel": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "weekId", "displayName", "score", "sheepContributed", "prestigeLevel", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProgress" },
+      "description": "Owner-only player progress, sticker album, and weekly rhythm profile."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/SessionTelemetry" },
+      "description": "Owner-only session telemetry summaries for early-session diagnostics."
+    },
+    "/liveops_config/{docId}": {
+      "schema": { "$ref": "#/entities/LiveOpsConfig" },
+      "description": "Read-only remote LiveOps event and Golden Blitz schedule."
+    },
+    "/valley_league/{entryId}": {
+      "schema": { "$ref": "#/entities/ValleyLeagueEntry" },
+      "description": "Authenticated weekly brotherhood leaderboard and cooperative chest contributions."
+    }
+  }
+}

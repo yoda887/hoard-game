@@ -1,0 +1,6 @@
+{
+  "name": "Пастух 3D",
+  "description": "3D-игра с видом сверху: управляйте пастухом на коне и его собакой с помощью виртуальных джойстиков, собирайте овец в загоны и отгоняйте волков.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
